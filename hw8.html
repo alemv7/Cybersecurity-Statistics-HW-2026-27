@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HW 08 · Correlation and regression · Alessandro Bertoldi</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b1110;--panel:#121b19;--line:#233230;--text:#e6f1ee;--muted:#8aa39d;--green:#34d399;--violet:#a78bfa;--sans:'Space Grotesk',system-ui,sans-serif;--mono:'Fira Code',ui-monospace,monospace}
+@media (prefers-color-scheme:light){:root{--bg:#f4f8f6;--panel:#fff;--line:#d3e0db;--text:#10211c;--muted:#58716a;--green:#059669;--violet:#7c3aed}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);line-height:1.6}
+.wrap{max-width:980px;margin:0 auto;padding:0 1.1rem}
+a{color:var(--green);text-decoration:none}
+header{padding:2.5rem 0 1rem}.prompt{font-family:var(--mono);font-size:.8rem;color:var(--green)}
+h1{font-size:clamp(1.7rem,5vw,2.5rem);letter-spacing:-.03em;line-height:1.1;margin:.5rem 0}h1 span{color:var(--violet)}
+h2{font-size:1.2rem;margin:0 0 .6rem}h2 small{font-family:var(--mono);color:var(--muted);font-size:.7rem;margin-right:.5rem}h3{font-size:.98rem;margin:1.1rem 0 .3rem}
+section{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:1.2rem;margin:1.1rem 0}
+p,li{font-size:.92rem;color:var(--muted)}p{margin:.4rem 0}li{margin-left:1.1rem;margin-top:.2rem}b{color:var(--text);font-weight:500}
+input,button,select,textarea{font:inherit;font-size:.85rem;padding:.4rem .6rem;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);width:100%}
+textarea{font-family:var(--mono);font-size:.74rem;min-height:120px;max-height:240px}
+input[type=checkbox]{width:auto;margin-right:.4rem}
+button{width:auto;cursor:pointer;border-color:var(--green);color:var(--green);margin:.4rem .4rem 0 0}button:hover{background:color-mix(in srgb,var(--green) 12%,var(--bg))}
+label{font-size:.72rem;color:var(--muted);font-family:var(--mono)}
+.row{display:flex;gap:.6rem;flex-wrap:wrap;align-items:flex-end}.row>div{flex:1;min-width:120px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;font-size:.8rem;margin:.3rem 0}td,th{border:1px solid var(--line);padding:.3rem .55rem;text-align:left;color:var(--muted);white-space:nowrap}th{color:var(--text)}
+.eq{font-family:var(--mono);font-size:.8rem;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:.6rem .8rem;margin:.5rem 0;overflow-x:auto;white-space:pre-wrap;line-height:1.75}
+.ok{color:var(--green)}.bad{color:#f87171}.th{color:var(--violet)}
+canvas{width:100%;height:auto;border:1px solid var(--line);border-radius:8px;background:var(--bg);display:block;margin-top:.5rem}
+.verdict{border-left:3px solid var(--green);padding:.4rem .9rem;margin:.8rem 0;background:var(--bg);border-radius:0 8px 8px 0}
+footer{padding:1.5rem 0;color:var(--muted);font-size:.8rem;border-top:1px solid var(--line);margin-top:1.5rem}
+</style></head>
+<body><div class="wrap">
+<header><a href="index.html" class="prompt">← ~/sapienza/cybersecurity</a>
+<h1>HW 08 · <span>Correlation</span> and regression</h1>
+<p>Alessandro Bertoldi · Statistics in Cybersecurity. Correlation, least squares, the two regression lines, r as the geometric mean of the two slopes, and a proof that independence implies uncorrelation.</p></header>
+
+<section><h2><small>01</small>Correlation</h2>
+<p>For two random variables X, Y with finite variances, the <b>covariance</b> and the <b>Pearson correlation coefficient</b> are</p>
+<div class="eq">Cov(X, Y) = E[(X − μ_X)(Y − μ_Y)] = E[XY] − E[X]·E[Y]          ρ = Cov(X, Y) / (σ_X · σ_Y)
+sample version:  r = S_xy / √(S_xx · S_yy),   S_xy = Σ (xᵢ − x̄)(yᵢ − ȳ),   S_xx = Σ (xᵢ − x̄)²,   S_yy = Σ (yᵢ − ȳ)²</div>
+<ul><li><b>Bounds.</b> −1 ≤ ρ ≤ 1. Proof: for any real t, 0 ≤ Var(Y − tX) = σ_Y² − 2t·Cov + t²σ_X². A quadratic in t that is never negative has a non-positive discriminant, 4Cov² − 4σ_X²σ_Y² ≤ 0, i.e. Cov² ≤ σ_X²σ_Y² (Cauchy–Schwarz). Equality holds exactly when Y = a + bX with probability 1.</li>
+<li><b>Meaning.</b> ρ measures the strength and direction of the <i>linear</i> relation only: it is symmetric (ρ_XY = ρ_YX), unit free, and unchanged by affine changes X → c + dX with d &gt; 0 (the sign flips if d &lt; 0). ρ = 0 means no linear relation, not no relation at all.</li>
+<li><b>Relation with regression.</b> The slope of the best straight-line fit is a rescaled correlation, b = r·s_y/s_x, and r² is the fraction of the variance of y explained by the line.</li></ul></section>
+
+<section><h2><small>02</small>Regression: solving for a and b</h2>
+<p>Fit ŷ = a + b·x by <b>least squares</b>: choose a, b to minimize S(a, b) = Σᵢ (yᵢ − a − b·xᵢ)². Setting the partial derivatives to zero (normal equations):</p>
+<div class="eq">∂S/∂a = −2 Σ (yᵢ − a − b·xᵢ) = 0     ⇒     ȳ = a + b·x̄     ⇒     a = ȳ − b·x̄        (the line passes through (x̄, ȳ))
+∂S/∂b = −2 Σ xᵢ (yᵢ − a − b·xᵢ) = 0   ⇒     Σ xᵢyᵢ = a·Σ xᵢ + b·Σ xᵢ²
+substitute a:   Σ xᵢyᵢ − n·x̄·ȳ = b · (Σ xᵢ² − n·x̄²)     ⇒     S_xy = b · S_xx
+b = S_xy / S_xx = Cov(x, y) / s_x² = r · s_y / s_x</div>
+<p><b>It is a minimum</b>: the Hessian of S is [[2n, 2Σx], [2Σx, 2Σx²]], with positive trace entry 2n and determinant 4(nΣx² − (Σx)²) = 4n·S_xx &gt; 0 whenever the xᵢ are not all equal, so it is positive definite. <b>Consequences</b>: the residuals eᵢ = yᵢ − ŷᵢ satisfy Σeᵢ = 0 and Σxᵢeᵢ = 0; the total variation splits as SST = SSR + SSE (Σ(yᵢ − ȳ)² = Σ(ŷᵢ − ȳ)² + Σeᵢ²); and R² = SSR/SST = S_xy²/(S_xx S_yy) = r².</p></section>
+
+<section><h2><small>03</small>The two regression lines and r = ± √(b · b′)</h2>
+<p>Regression is not symmetric. Regressing y on x minimizes vertical distances; regressing x on y (swap the roles in the derivation above) minimizes horizontal ones:</p>
+<div class="eq">y on x:   ŷ = a + b·x,        b  = S_xy / S_xx = r · s_y / s_x,        a  = ȳ − b·x̄
+x on y:   x̂ = a′ + b′·y,      b′ = S_xy / S_yy = r · s_x / s_y,        a′ = x̄ − b′·ȳ
+
+b · b′ = S_xy² / (S_xx · S_yy) = r²        ⇒        |r| = √(b · b′)</div>
+<p>b and b′ both have the sign of S_xy, which is also the sign of r, so <b>r = sign(b) · √(b · b′)</b>: the correlation coefficient is the (signed) <b>geometric mean of the two regression coefficients</b>. Both lines pass through (x̄, ȳ). Plotted in the same (x, y) plane, the second line has slope 1/b′. Because |r| ≤ 1, 1/|b′| = |b|/r² ≥ |b|: the x-on-y line is always the steeper one. If |r| = 1 the lines coincide, and if r = 0 they are the horizontal line y = ȳ and the vertical line x = x̄ (perpendicular); the closer |r| is to 0, the wider the angle between them.</p></section>
+
+<section><h2><small>04</small>Computation on a dataset</h2>
+<div class="row"><div style="flex:2"><label>dataset</label><select id="pre" onchange="loadPre()"><option value="train">Security training hours × phishing-detection score</option><option value="patch">Patch delay (days) × security score (negative)</option><option value="sq">X ~ U(−1, 1), Y = X² (uncorrelated but dependent)</option><option value="indep">Two independent normal variables</option><option value="custom">Custom data</option></select></div>
+<div><label>show residuals</label><select id="res" onchange="run()"><option value="none">none</option><option value="y">y on x (vertical)</option><option value="x">x on y (horizontal)</option></select></div></div>
+<label style="display:block;margin-top:.5rem">data, one pair per line as <code>x,y</code> (comma, semicolon, tab or space)</label><textarea id="dat" spellcheck="false"></textarea>
+<label><input type="checkbox" id="hdr" checked>first line is a header (variable names)</label><br>
+<button onclick="run()">Compute</button><p id="msg"></p><div id="out"></div></section>
+
+<section><h2><small>05</small>Independence implies uncorrelation</h2>
+<p><b>Theorem.</b> If X and Y are independent and have finite second moments, then Cov(X, Y) = 0, hence ρ(X, Y) = 0 (when σ_X, σ_Y &gt; 0).</p>
+<p><b>Proof.</b> Since Cov(X, Y) = E[XY] − E[X]E[Y], it suffices to show that E[XY] = E[X]E[Y]. Finite second moments imply finite first moments, so E[X] and E[Y] exist, and also E|XY| &lt; ∞ (Cauchy–Schwarz, or the computation below).</p>
+<div class="eq">Discrete case: independence means P(X = x, Y = y) = P(X = x)·P(Y = y), so
+  E[XY] = Σₓ Σᵧ x·y·P(X = x)·P(Y = y) = ( Σₓ x·P(X = x) ) · ( Σᵧ y·P(Y = y) ) = E[X]·E[Y]
+  (the double series converges absolutely because Σ|x|P(X = x) · Σ|y|P(Y = y) = E|X|·E|Y| &lt; ∞, so the sums can be factorized and rearranged)
+Continuous case: independence means f(x, y) = f_X(x)·f_Y(y), so
+  E[XY] = ∬ x·y·f_X(x)·f_Y(y) dx dy = ( ∫ x·f_X(x) dx ) · ( ∫ y·f_Y(y) dy ) = E[X]·E[Y]
+  (Fubini's theorem applies because ∬ |xy| f_X f_Y dx dy = E|X|·E|Y| &lt; ∞ by Tonelli)
+General case: the joint law of independent variables is the product measure, and the same Fubini argument gives E[XY] = E[X]E[Y].
+Therefore Cov(X, Y) = E[XY] − E[X]E[Y] = 0, and ρ = Cov / (σ_X σ_Y) = 0.   ∎</div>
+<p><b>The converse is false.</b> Let X ~ Uniform(−1, 1) and Y = X². Then E[X] = 0 and E[XY] = E[X³] = 0, so Cov(X, Y) = 0, yet Y is a function of X: for instance P(0 &lt; X &lt; ½, Y &lt; ¼) = P(0 &lt; X &lt; ½) = ¼, while P(0 &lt; X &lt; ½)·P(Y &lt; ¼) = ¼·½ = ⅛. Uncorrelated variables can be strongly dependent; correlation only sees the linear part of the dependence. The only classical exception: if (X, Y) is jointly normal, ρ = 0 is equivalent to independence. Also note that the theorem needs finite variances: for independent Cauchy variables the covariance does not exist. This is why the third dataset above has r ≈ 0 while y is exactly determined by x, and why "r(x², y)" in the results is large.</p>
+<button onclick="mc()">Monte Carlo: sampling distribution of r for independent and for dependent-uncorrelated data</button><div id="o5"></div></section>
+
+<section><h2><small>06</small>Summary</h2>
+<ul><li>r is the standardized covariance, bounded by Cauchy–Schwarz, and it measures only linear association.</li>
+<li>Least squares gives b = S_xy/S_xx = r·s_y/s_x and a = ȳ − b·x̄; the line goes through the point of means and R² = r².</li>
+<li>There are two regression lines, y on x and x on y, with slopes b and b′ = r·s_x/s_y; they meet at (x̄, ȳ) and b·b′ = r², so r = ± √(b·b′) (verified numerically above).</li>
+<li>Independence ⇒ uncorrelation (proof above) but not conversely; and association, even strong and linear, does not by itself establish causation.</li></ul></section>
+<footer>© 2026 Alessandro Bertoldi · Everything is computed in your browser.</footer>
+</div>
+<script>
+//CORE
+function rng(seed){let a=seed>>>0;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
+const nrm=r=>Math.sqrt(-2*Math.log(1-r()))*Math.cos(2*Math.PI*r());
+const mean=a=>a.reduce((s,v)=>s+v,0)/a.length;
+function parseXY(text,header){const L=text.split(/\r?\n/).map(l=>l.trim()).filter(l=>l);let names=['x','y'];if(header&&L.length){const h=L.shift().split(/[,;\t ]+/);names=[h[0]||'x',h[1]||'y']}
+const x=[],y=[];for(const l of L){const p=l.split(/[,;\t ]+/).map(Number);if(p.length>=2&&Number.isFinite(p[0])&&Number.isFinite(p[1])){x.push(p[0]);y.push(p[1])}}return{x,y,names}}
+function lgamma(z){const c=[.99999999999980993,676.5203681218851,-1259.1392167224028,771.32342877765313,-176.61502916214059,12.507343278686905,-.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];
+z-=1;let x=c[0];for(let i=1;i<9;i++)x+=c[i]/(z+i);const t=z+7.5;return .5*Math.log(2*Math.PI)+(z+.5)*Math.log(t)-t+Math.log(x)}
+function betacf(a,b,x){const F=1e-300;let qab=a+b,qap=a+1,qam=a-1,c=1,d=1-qab*x/qap;if(Math.abs(d)<F)d=F;d=1/d;let h=d;
+for(let m=1;m<=400;m++){const m2=2*m;let aa=m*(b-m)*x/((qam+m2)*(a+m2));d=1+aa*d;if(Math.abs(d)<F)d=F;c=1+aa/c;if(Math.abs(c)<F)c=F;d=1/d;h*=d*c;aa=-(a+m)*(qab+m)*x/((a+m2)*(qap+m2));d=1+aa*d;if(Math.abs(d)<F)d=F;c=1+aa/c;if(Math.abs(c)<F)c=F;d=1/d;const del=d*c;h*=del;if(Math.abs(del-1)<3e-16)break}return h}
+function betai(a,b,x){if(x<=0)return 0;if(x>=1)return 1;const bt=Math.exp(lgamma(a+b)-lgamma(a)-lgamma(b)+a*Math.log(x)+b*Math.log(1-x));return x<(a+1)/(a+b+2)?bt*betacf(a,b,x)/a:1-bt*betacf(b,a,1-x)/b}
+const pT=(t,df)=>betai(df/2,.5,df/(df+t*t));
+function ranks(a){const idx=a.map((v,i)=>i).sort((i,j)=>a[i]-a[j]),r=Array(a.length);for(let i=0;i<idx.length;){let j=i;while(j+1<idx.length&&a[idx[j+1]]===a[idx[i]])j++;const rk=(i+j)/2+1;for(let k=i;k<=j;k++)r[idx[k]]=rk;i=j+1}return r}
+function pearson(x,y){const mx=mean(x),my=mean(y);let sxx=0,syy=0,sxy=0;for(let i=0;i<x.length;i++){const a=x[i]-mx,b=y[i]-my;sxx+=a*a;syy+=b*b;sxy+=a*b}return sxy/Math.sqrt(sxx*syy)}
+function reg(x,y){const n=x.length,mx=mean(x),my=mean(y);let Sxx=0,Syy=0,Sxy=0;for(let i=0;i<n;i++){const a=x[i]-mx,b=y[i]-my;Sxx+=a*a;Syy+=b*b;Sxy+=a*b}
+const r=Sxy/Math.sqrt(Sxx*Syy),byx=Sxy/Sxx,bxy=Sxy/Syy,ayx=my-byx*mx,axy=mx-bxy*my,SSE=Math.max(0,Syy-Sxy*Sxy/Sxx),df=n-2,perfect=r*r>=1-1e-14,t=perfect?Infinity:r*Math.sqrt(df/(1-r*r)),p=perfect?0:pT(t,df);
+let ci=null;if(n>3&&!perfect){const z=Math.atanh(r),se=1/Math.sqrt(n-3);ci=[Math.tanh(z-1.96*se),Math.tanh(z+1.96*se)]}
+const m1=byx,m2=1/bxy,ang=Math.atan(Math.abs((m1-m2)/(1+m1*m2)))*180/Math.PI;
+return{n,mx,my,Sxx,Syy,Sxy,sx:Math.sqrt(Sxx/(n-1)),sy:Math.sqrt(Syy/(n-1)),cov:Sxy/(n-1),r,byx,bxy,ayx,axy,SSE,R2:r*r,t,p,ci,df,ang:Number.isFinite(ang)?ang:90,rho:pearson(ranks(x),ranks(y))}}
+function genPre(id,seed){const r=rng(seed),L=[];let n=60;
+if(id=='train'){for(let i=0;i<n;i++){const x=r()*20;L.push([x,40+2.5*x+8*nrm(r)])}}
+else if(id=='patch'){for(let i=0;i<n;i++){const x=r()*60;L.push([x,90-.6*x+10*nrm(r)])}}
+else if(id=='sq'){n=80;for(let i=0;i<n;i++){const x=2*r()-1;L.push([x,x*x+.02*nrm(r)])}}
+else{n=80;for(let i=0;i<n;i++)L.push([nrm(r),nrm(r)])}
+const names={train:'hours,score',patch:'days,score',sq:'x,y',indep:'x,y'}[id];return names+'\n'+L.map(p=>p[0].toFixed(3)+','+p[1].toFixed(3)).join('\n')}
+//ENDCORE
+const $=i=>document.getElementById(i);const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const f=(x,d=4)=>Number.isFinite(x)?x.toFixed(d):'—',pv=p=>p<1e-4?p.toExponential(2):p.toFixed(4);
+function loadPre(){const id=$('pre').value;if(id=='custom')return;$('dat').value=genPre(id,8);$('hdr').checked=true;run()}
+function scatter(cv,x,y,R,mode,names){const c=cv.getContext('2d'),W=cv.width,Hh=cv.height,P={l:62,r:18,t:30,b:40};let x0=Math.min(...x),x1=Math.max(...x),y0=Math.min(...y),y1=Math.max(...y);const dx=(x1-x0)||1,dy=(y1-y0)||1;x0-=.06*dx;x1+=.06*dx;y0-=.06*dy;y1+=.06*dy;
+const X=v=>P.l+(v-x0)/(x1-x0)*(W-P.l-P.r),Y=v=>Hh-P.b-(v-y0)/(y1-y0)*(Hh-P.t-P.b),G=css('--green'),V=css('--violet'),M=css('--muted'),Ln=css('--line');c.clearRect(0,0,W,Hh);c.font='12px sans-serif';
+for(let i=0;i<=5;i++){const vx=x0+(x1-x0)*i/5,vy=y0+(y1-y0)*i/5;c.strokeStyle=Ln;c.beginPath();c.moveTo(X(vx),P.t);c.lineTo(X(vx),Hh-P.b);c.moveTo(P.l,Y(vy));c.lineTo(W-P.r,Y(vy));c.stroke();c.fillStyle=M;c.textAlign='center';c.fillText(vx.toPrecision(3),X(vx),Hh-22);c.textAlign='right';c.fillText(vy.toPrecision(3),P.l-6,Y(vy)+4)}
+c.fillStyle=M;c.textAlign='center';c.fillText(names[0],(P.l+W-P.r)/2,Hh-6);c.save();c.translate(14,(P.t+Hh-P.b)/2);c.rotate(-Math.PI/2);c.fillText(names[1],0,0);c.restore();
+c.save();c.beginPath();c.rect(P.l,P.t,W-P.l-P.r,Hh-P.t-P.b);c.clip();
+if(mode!='none'){c.lineWidth=1;x.forEach((xi,i)=>{c.beginPath();if(mode=='y'){c.strokeStyle=G;c.moveTo(X(xi),Y(y[i]));c.lineTo(X(xi),Y(R.ayx+R.byx*xi))}else{c.strokeStyle=V;c.moveTo(X(xi),Y(y[i]));c.lineTo(X(R.axy+R.bxy*y[i]),Y(y[i]))}c.globalAlpha=.6;c.stroke();c.globalAlpha=1})}
+c.fillStyle=M;c.globalAlpha=.8;x.forEach((xi,i)=>{c.beginPath();c.arc(X(xi),Y(y[i]),3.2,0,7);c.fill()});c.globalAlpha=1;
+c.lineWidth=2.4;c.strokeStyle=G;c.beginPath();c.moveTo(X(x0),Y(R.ayx+R.byx*x0));c.lineTo(X(x1),Y(R.ayx+R.byx*x1));c.stroke();
+c.strokeStyle=V;c.beginPath();c.moveTo(X(R.axy+R.bxy*y0),Y(y0));c.lineTo(X(R.axy+R.bxy*y1),Y(y1));c.stroke();c.restore();
+c.fillStyle='#fbbf24';c.beginPath();c.arc(X(R.mx),Y(R.my),6,0,7);c.fill();
+c.textAlign='left';c.fillStyle=G;c.fillText('— y on x: y = '+f(R.ayx,3)+' + '+f(R.byx,3)+'·x',P.l+6,18);c.fillStyle=V;c.fillText('— x on y: x = '+f(R.axy,3)+' + '+f(R.bxy,3)+'·y',P.l+330,18);c.fillStyle='#fbbf24';c.fillText('● (x̄, ȳ)',P.l+660,18)}
+function strength(r){const a=Math.abs(r);return a<.2?'very weak':a<.4?'weak':a<.6?'moderate':a<.8?'strong':'very strong'}
+function run(){const msg=$('msg');msg.textContent='';const D=parseXY($('dat').value,$('hdr').checked),{x,y,names}=D;if(x.length<3){msg.innerHTML='<span class="bad">Need at least 3 numeric pairs.</span>';return}
+const R=reg(x,y);if(!(R.Sxx>0&&R.Syy>0)){msg.innerHTML='<span class="bad">Both variables must vary (non-zero variance).</span>';return}
+const sgn=Math.sign(R.Sxy)||1,gm=sgn*Math.sqrt(R.byx*R.bxy),r2=pearson(x.map(v=>v*v),y),good=Math.abs(gm-R.r)<1e-9;
+const rows=[['n',R.n],['mean x̄ , ȳ',`${f(R.mx)} , ${f(R.my)}`],['standard deviations s_x , s_y',`${f(R.sx)} , ${f(R.sy)}`],['sample covariance',f(R.cov)],['Pearson r',`<b>${f(R.r)}</b>${R.ci?`  (95% CI by Fisher z: [${f(R.ci[0],3)}, ${f(R.ci[1],3)}])`:''}`],['Spearman ρ (rank correlation)',f(R.rho)],['R² = r²',f(R.R2)],['test of ρ = 0',`t = ${f(R.t,3)} with ${R.df} d.f., p-value = ${pv(R.p)}`],['r(x², y) (check for non-linear dependence)',f(r2)]];
+$('out').innerHTML=`<div class="scroll"><table>${rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table></div>
+<h3>The two regression lines</h3><div class="scroll"><table><tr><th>line</th><th>slope</th><th>intercept</th><th>formula</th></tr>
+<tr><td>y on x:  ŷ = a + b·x</td><td>b = ${f(R.byx,6)}</td><td>a = ${f(R.ayx,6)}</td><td>b = S_xy/S_xx = r·s_y/s_x</td></tr>
+<tr><td>x on y:  x̂ = a′ + b′·y</td><td>b′ = ${f(R.bxy,6)}</td><td>a′ = ${f(R.axy,6)}</td><td>b′ = S_xy/S_yy = r·s_x/s_y</td></tr></table></div>
+<div class="eq">Verification
+b · b′ = ${f(R.byx,6)} × ${f(R.bxy,6)} = ${f(R.byx*R.bxy,8)}      r² = ${f(R.R2,8)}
+sign(b) · √(b · b′) = ${f(gm,8)}      r = ${f(R.r,8)}      <span class="${good?'ok':'bad'}">${good?'equal: r is the geometric mean of the two regression coefficients ✓':'not equal (numerical problem)'}</span>
+Both lines pass through (x̄, ȳ) = (${f(R.mx,3)}, ${f(R.my,3)}); as lines in the (x, y) plane they have slopes b = ${f(R.byx,4)} and 1/b′ = ${f(1/R.bxy,4)}; angle between them: ${R.ang.toFixed(1)}°
+Residual sum of squares of y on x: ${f(R.SSE,4)}   ·   explained fraction R² = ${f(R.R2,4)}</div>
+<canvas id="sc" width="940" height="460"></canvas>
+<p>Green: y on x (minimizes vertical squared distances). Violet: x on y (minimizes horizontal squared distances). They always cross at the point of means; the smaller |r|, the wider the angle between them.</p>
+<div class="verdict"><b>Interpretation.</b> r = ${f(R.r,3)}: a <b>${strength(R.r)} ${R.r>=0?'positive':'negative'}</b> linear association; the line y on x explains ${(100*R.R2).toFixed(1)}% of the variance of y. ${R.p<.05?`The test rejects ρ = 0 at the 5% level (p = ${pv(R.p)}).`:`The test does not reject ρ = 0 at the 5% level (p = ${pv(R.p)}).`} ${Math.abs(R.r)<.3&&Math.abs(r2)>.5?`<b>Warning:</b> r is small but r(x², y) = ${f(r2,3)}: there is a strong non-linear dependence that the Pearson coefficient cannot see.`:''} This describes association only; it does not show that x causes y.</div>`;
+scatter($('sc'),x,y,R,$('res').value,names)}
+function mc(){const r=rng(2026),B=2000,n=50,A=[],Bq=[],Cq=[];for(let b=0;b<B;b++){const x1=[],y1=[],x2=[],y2=[];for(let i=0;i<n;i++){x1.push(nrm(r));y1.push(nrm(r));const u=2*r()-1;x2.push(u);y2.push(u*u)}A.push(pearson(x1,y1));Bq.push(pearson(x2,y2));Cq.push(pearson(x2.map(v=>v*v),y2))}
+const sd=a=>{const m=mean(a);return Math.sqrt(a.reduce((s,v)=>s+(v-m)**2,0)/(a.length-1))};
+$('o5').innerHTML=`<div class="scroll"><table><tr><th>${B} samples of size n = ${n}</th><th>mean of r</th><th>sd of r</th></tr><tr><td>(a) X, Y independent standard normal</td><td>${f(mean(A),4)}</td><td>${f(sd(A),4)}</td></tr><tr><td>(b) X ~ U(−1, 1), Y = X² (dependent)</td><td>${f(mean(Bq),4)}</td><td>${f(sd(Bq),4)}</td></tr><tr><td>(c) the same pairs, r(X², Y)</td><td>${f(mean(Cq),4)}</td><td>${f(sd(Cq),4)}</td></tr></table></div>
+<p>(a) Independence gives E[r] ≈ 0 with spread ≈ 1/√n = ${f(1/Math.sqrt(n),3)}. (b) The dependent pair Y = X² is also uncorrelated on average, so a correlation near 0 cannot prove independence. (c) A suitable transformation exposes the dependence (r = 1).</p>`}
+loadPre();
+</script></body></html>
